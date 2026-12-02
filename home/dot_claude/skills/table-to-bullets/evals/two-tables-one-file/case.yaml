@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: two-tables-one-file
+expected_outcome: |
+  Both tables are bullets: a 2-column pricing table and a 7-column worked example.
+
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: dash-style-eight-column-table
+expected_outcome: |
+  The 8-column cost table with compact |---| separators is bullets.
+
+context:
+  scaffold_script: place-files.sh
