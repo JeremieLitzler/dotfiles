@@ -1,11 +1,15 @@
 ---
 name: implementation-feedback
-description: Turn the findings of a code review into decisions the user takes in chat, one question at a time, before the pull request is opened. Use at the end of an implementation, right after `/mattpocock-skills:code-review` (for example at the end of `/mattpocock-skills:implement`), whenever the review reports smells, "possibly wrong" or "not asked for" findings, or any judgment call. Also use when the user says "implementation feedback", "feedback on the review" or "let's go through the review findings". Do not wait to be asked: AGENTS.md forbids the pull request until this has run.
+description: Turn the findings of a code review into decisions the user takes in chat, one question at a time, before the pull request is opened. Use at the end of an implementation, right after `/mattpocock-skills:code-review` (for example at the end of `/mattpocock-skills:implement`), whenever the review reports smells, "possibly wrong" or "not asked for" findings, or any judgment call. Also use when the user says "implementation feedback", "feedback on the review" or "let's go through the review findings". Do not wait to be asked when the repo's AGENTS.md or CLAUDE.md forbids the pull request until this has run.
 ---
 
 # Implementation feedback
 
 A code review can end with findings that could be defects: smells, things the spec did not ask for, decisions the implementer made alone. They are the user's to settle, and cheapest to settle now. This skill settles them in chat and leaves no file in the repo.
+
+## 0. Gate
+
+Check that `docs/agents/domain.md` exists at the repo root. If it does not, stop: tell the user to run `/mattpocock-skills:setup-matt-pocock-skills` first, because sections 1 and 4 rely on the issue tracker and domain docs it records. Read `docs/agents/domain.md` and `docs/agents/issue-tracker.md` before going on.
 
 ## 1. Sort the findings
 
@@ -40,7 +44,7 @@ No code, doc, ticket or PR change while the drill is open.
 
 Then, in order: the agreed code changes (tests first where a seam exists), the docs that describe the behaviour, then the full test suite, typecheck and lint once. Commit to the branch.
 
-- A decision the code cannot show and that matters for how the app works goes to an ADR, `GLOSSARY.md` or the doc of that area. Anything else is left to the code and git history.
+- A decision the code cannot show and that matters for how the app works goes to an ADR, the glossary (where `docs/agents/domain.md` puts them) or the doc of that area. Anything else is left to the code and git history.
 - A decision deferred to another ticket gets a comment on that ticket and a pointer comment in the code.
 - Text that leaves the repo (ticket comments, new issue bodies) is drafted in a scratchpad `.md` opened with `code <path>`, and posted only after the user's go-ahead. A push and the pull request need it too.
 
