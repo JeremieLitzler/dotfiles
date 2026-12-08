@@ -6,7 +6,7 @@ tools: Bash, Read, Write, AskUserQuestion
 
 # Grilling Rounds
 
-A grilling session records its rounds **in files** instead of the chat. The user answers in their own editor, at their own pace. The round files are the working medium, not the record: once the grilling is settled they are deleted and `GRILLING-SUMMARY.md` stays as the record of what was decided and why.
+A grilling session records its rounds **in files** instead of the chat. The user answers in their own editor, at their own pace. The round files are the working medium, not the record: once the grilling is settled they are deleted. `GRILLING-SUMMARY.md` stays as the record, except in a repo with ADRs or a glossary, where the lasting decisions move into them and the summary goes in a comment on the issue the grilling is about (see "Ending").
 
 Ignore `grilling` chat template ("Format a round like so: ❓ **Q1** …"). Keep its *method* — design tree, frontier, one round at a time, a recommendation on every question, finding facts yourself. Only the destination changes: rounds go to files, and the chat gets one line.
 
@@ -61,6 +61,8 @@ Each question takes this shape:
 ### Answer to Q<n>
 ```
 
+A question about a flow, a state or a screen carries a mermaid diagram (flowchart, state diagram) or an ASCII mockup in its body, so the user answers from a picture rather than a paragraph. Keep the prose around it short.
+
 Leave the answer heading empty. The user writes under it; everything from that heading to the next `##` is their answer, so they can use paragraphs, lists and code blocks freely.
 
 **Numbering is continuous across the whole session** — v01 has Q1–Q4, v02 continues at Q5. Letter suffixes (`Q30`, `Q30b`) are reserved for a re-ask pair, so a question and the decision it reopens read as linked.
@@ -99,7 +101,7 @@ They live in different places. ADRs and `CONTEXT.md` go wherever `domain-modelin
 
 When the frontier is empty, write `GRILLING-SUMMARY.md` in the session folder **first**, in three parts:
 
-1. **Prose restatement** of the shared understanding — what a reader needs six months later, including *why* things changed from the starting proposal.
+1. **Shared understanding**: open with one mermaid diagram of the outcome (the flow, states or pieces decided), then a short prose restatement — what a reader needs six months later, including *why* things changed from the starting proposal. A few paragraphs, not pages.
 2. **Decision index** — a flat list, instead of a table for readability, in a Markdown editor, with one line per decision: the question number, the round it was settled in, and the decision.
 3. **Rejected alternatives** — a flat list, for readability, one line per option that lost: the question number, the option, and the reason it lost, in the user's words where they gave one. This is the only trace of the rounds once they are deleted, so keep every option the user actually weighed; skip options that were never seriously contested.
 
@@ -107,6 +109,11 @@ Flag anything that was never grilled but had to be decided to produce the artefa
 
 Then write to chat **one** question: does the summary match your understanding? Corrections edit `GRILLING-SUMMARY.md` in place and do not open a new round, unless a correction reopens a real decision.
 
-**Once the user confirms the summary matches, delete every `GRILLING-ROUND-*.md` in the session folder** and leave `GRILLING-SUMMARY.md` alone. If a correction reopens a decision, keep the rounds and continue the loop; delete only when the confirmation is clean. Tell the user in one line that the rounds were deleted.
+**Once the user confirms the summary matches, delete every `GRILLING-ROUND-*.md` in the session folder.** If a correction reopens a decision, keep the rounds and continue the loop; delete only when the confirmation is clean. Tell the user in one line that the rounds were deleted.
+
+What happens to `GRILLING-SUMMARY.md` depends on where the session lives:
+
+- **A repo with ADRs or a glossary** (`docs/adr/`, `GLOSSARY.md` or `CONTEXT.md`): the summary is temporary. Move each decision the code will not show and that matters for how the app works into an ADR, the glossary or the doc of that area; leave the rest to the code and git history. Post the whole summary as a comment on the issue the grilling is about (ask which issue when there is none, and offer to create one), after the user approves the comment. Then delete the session folder. Never commit the folder.
+- **Anywhere else** (the `my-claude-conversations` archive, a repo without ADRs or a glossary): the summary stays in the folder as the record.
 
 The job ends there. Producing a spec, tickets, or the implementation is a separate ask — `to-spec`, `to-tickets` and `implement` exist for that. Name them as the next moves and stop.
