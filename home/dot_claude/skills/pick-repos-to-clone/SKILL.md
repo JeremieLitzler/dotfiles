@@ -1,13 +1,13 @@
 ---
 name: pick-repos-to-clone
-description: Refresh ACTIVE-REPOS.md from GitHub, list the owned repos not yet cloned in the repos folder (default /e/Git/GitHub) from most recently pushed to oldest, let the user tick the ones they want with a checkbox question (or in the file itself when the list is long), then clone the ticked repos after confirmation. Use whenever the user wants to pick, tick, choose or clone repos missing from their local repos folder, set up a new machine's repos, or mentions ACTIVE-REPOS.md, generate-active-repos.sh or clone-ticked-repos.sh, even if they do not name this skill.
+description: Refresh ACTIVE-REPOS.md from GitHub, list the repos owned by the user or by cogeternal that are not yet cloned in the repos folder (default /e/Git/GitHub) from most recently pushed to oldest, let the user tick the ones they want with a checkbox question (or in the file itself when the list is long), then clone the ticked repos after confirmation. Use whenever the user wants to pick, tick, choose or clone repos missing from their local repos folder, set up a new machine's repos, or mentions ACTIVE-REPOS.md, generate-active-repos.sh or clone-ticked-repos.sh, even if they do not name this skill.
 ---
 
 # pick-repos-to-clone
 
-Help the user choose which of their GitHub repos to clone locally, using the two chezmoi-managed scripts that already do the heavy lifting. The skill's job is only the interactive part between them: show what is missing, collect the ticks, confirm, clone.
+Help the user choose which of their GitHub repos, and of the `cogeternal` account's repos, to clone locally, using the two chezmoi-managed scripts that already do the heavy lifting. The skill's job is only the interactive part between them: show what is missing, collect the ticks, confirm, clone.
 
-The repos folder is `$REPOS_DIR` (default `/e/Git/GitHub`). It holds `ACTIVE-REPOS.md` and the clones. Run everything with the Bash tool (Git Bash on Windows).
+The repos folder is `$REPOS_DIR` (default `/e/Git/GitHub`). It holds `ACTIVE-REPOS.md` and the clones. A repo clones into a folder named after it, except `cogeternal/<name>`, which clones into `coge-<name>` (the rule lives in `repo_folder` in both scripts). Run everything with the Bash tool (Git Bash on Windows).
 
 ## 1. Locate the scripts
 
@@ -28,7 +28,7 @@ If neither exists, stop and say so.
 bash "$GEN"
 ```
 
-This rewrites `ACTIVE-REPOS.md` with the 100 most recently pushed owned repos (newest first), tags each cloned one `(already cloned)`, and keeps existing ticks. It needs `gh` to be authenticated; if it fails, show the error and stop.
+This rewrites `ACTIVE-REPOS.md` with the 100 most recently pushed repos owned by the user or by `cogeternal` (newest first), tags each cloned one `(already cloned)`, and keeps existing ticks. It needs `gh` to be authenticated; if it fails, show the error and stop.
 
 ## 3. List the candidates
 
@@ -50,7 +50,7 @@ With 16 candidates or fewer, show them all. With more than 16, show the 15 most 
 
 Call AskUserQuestion with `multiSelect: true`, splitting the options in order into questions of up to 4 each (at most 4 questions). Per the user's global rules, number each question and name the subject, for example "1. Which of these repos (newest pushes) should be cloned?", "2. Which of these older repos should be cloned?".
 
-- Option `label`: the repo name without the owner (keep it short).
+- Option `label`: the repo name without the owner (keep it short); for a `cogeternal` repo, use its folder name `coge-<name>`.
 - Option `description`: push date, tags and description from the line, e.g. `2026-11-26 (private): Database for the Tenant Bills App`.
 - A question needs at least 2 options: if the last chunk holds a single repo, add an option "None of these".
 

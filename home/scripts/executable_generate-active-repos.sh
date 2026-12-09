@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Generate $REPOS_DIR/ACTIVE-REPOS.md (default /e/Git/GitHub): the 100 owned repos (forks excluded) with the most
-# recent pushes, as a checkbox list. Ticks from an existing ACTIVE-REPOS.md are kept.
+# Generate $REPOS_DIR/ACTIVE-REPOS.md (default /e/Git/GitHub): the 100 repos owned by me or cogeternal (forks
+# excluded) with the most recent pushes, as a checkbox list. Ticks from an existing ACTIVE-REPOS.md are kept.
 set -euo pipefail
+
+# Local folder of a repo: cogeternal/<name> is cloned as coge-<name>. Keep in sync with clone-ticked-repos.sh.
+repo_folder() { case "$1" in cogeternal/*) echo "coge-${1#*/}" ;; *) echo "${1#*/}" ;; esac; }
 
 # Folder holding ACTIVE-REPOS.md and the clones. Override with REPOS_DIR.
 REPOS_DIR="${REPOS_DIR:-/e/Git/GitHub}"
@@ -17,16 +20,17 @@ fi
 {
   echo "# Active repos"
   echo
-  echo "Top 100 owned repos (forks excluded), sorted by last push date. Check the ones to clone."
+  echo "Top 100 repos owned by me or cogeternal (forks excluded), sorted by last push date. Check the ones to clone."
   echo
 
-  gh repo list --source --limit 1000 \
-    --json nameWithOwner,description,pushedAt,isPrivate,isArchived \
-    --jq 'sort_by(.pushedAt) | reverse | .[:100][]
+  fields=nameWithOwner,description,pushedAt,isPrivate,isArchived
+  { gh repo list --source --limit 1000 --json "$fields"
+    gh repo list cogeternal --source --limit 1000 --json "$fields"; } \
+  | jq -rs 'add | sort_by(.pushedAt) | reverse | .[:100][]
           | [.nameWithOwner, .pushedAt[:10], .isPrivate, .isArchived, ((.description // "") | gsub("[\n\t]"; " ") | gsub("^ +| +$"; ""))]
           | @tsv' \
   | while IFS=$'\t' read -r repo pushed private archived desc; do
-      name="${repo#*/}"
+      name=$(repo_folder "$repo")
 
       tags=()
       [ "$private" = "true" ] && tags+=("private")
