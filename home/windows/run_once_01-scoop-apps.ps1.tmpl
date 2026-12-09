@@ -51,7 +51,7 @@ reg import "E:\Applications\Scoop\apps\python\current\install-pep-514.reg"
 New-Item -ItemType Directory -Force -Path 'E:\Applications\Scoop' | Out-Null
 @(
     'https://gist.githubusercontent.com/JeremieLitzler/d0d66e25ee843697855f1509b6770ed9/raw/d156e0e2f226197e1ea42a6dd726c92eb000072b/scoop-auto-update-apps.ps1'
-    'https://gist.githubusercontent.com/JeremieLitzler/f56bb0b19a950d6ddd2fe8625758b936/raw/37bdd4a58297d8063b79f8a1ebacf6f39d5ea2b4/scoop-batch-cleanup-apps.ps1'
+    'https://gist.githubusercontent.com/JeremieLitzler/f56bb0b19a950d6ddd2fe8625758b936/raw/d6f32bb784eccbbd91540989c17d3414c02e8b6a/scoop-batch-cleanup-apps.ps1'
 ) | ForEach-Object {
     Invoke-WebRequest -Uri $_ -OutFile "E:\Applications\Scoop\$(Split-Path $_ -Leaf)"
 }
