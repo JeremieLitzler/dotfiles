@@ -1,14 +1,16 @@
 ---
 name: grilling-rounds
-description: Write each round of a grilling session to a GRILLING-ROUND-vXX.md file the user answers in their editor, instead of asking the questions in chat. Use whenever a grilling session starts — immediately after invoking `grilling`, `grill-me`, or `grill-with-docs`.
-tools: Bash, Read, Write, AskUserQuestion
+description: Run a grilling session as rounds kept in GRILLING-ROUND-vXX.md view files the user sees in VS Code, asking each question one at a time with AskUserQuestion. Use whenever a grilling session starts — immediately after invoking `grilling`, `grill-me`, or `grill-with-docs`.
+tools: Bash, Read, Write, Edit, AskUserQuestion, Agent
 ---
 
 # Grilling Rounds
 
-A grilling session records its rounds **in files** instead of the chat. The user answers in their own editor, at their own pace. The round files are the working medium, not the record: once the grilling is settled they are deleted. `GRILLING-SUMMARY.md` stays as the record, except in a repo with ADRs or a glossary, where the lasting decisions move into them and the summary goes in a comment on the issue the grilling is about (see "Ending").
+A grilling session asks its questions **one at a time**, and keeps each round in a **view file** the user sees in VS Code. The view file shows the whole round (what is settled, every question, its diagram, the answers so far); the user answers through `AskUserQuestion`, or in plain chat for an open question, and may also write in the view file. One answer per question gives the retro two measures: the time spent on each answer, and whether the user picked the recommended option.
 
-Ignore `grilling` chat template ("Format a round like so: ❓ **Q1** …"). Keep its *method* — design tree, frontier, one round at a time, a recommendation on every question, finding facts yourself. Only the destination changes: rounds go to files, and the chat gets one line.
+The view files are the working medium, not the record: once the grilling is settled they are deleted. `GRILLING-SUMMARY.md` stays as the record, except in a repo with ADRs or a glossary, where the lasting decisions move into them and the summary goes in a comment on the issue the grilling is about (see "Ending").
+
+Ignore `grilling` chat template ("Format a round like so: ❓ **Q1** …"). Keep its *method* — design tree, frontier, one round at a time, a recommendation on every question, finding facts yourself.
 
 This skill is invoked **immediately after** `grilling`, in the same turn, before producing any output. It never invokes `grilling` itself, and it never chooses the grill variant — `/grill-me` or `/grill-with-docs` has already decided that by the time this runs.
 
@@ -32,20 +34,28 @@ Outside a git repository, the destination is the `my-claude-conversations` archi
 
 **3. Confirm in one `AskUserQuestion` call** carrying two questions: the directory (all three options, detected one first) and the slug. Outside a repo there is nothing to choose, so drop the directory question and ask only the slug, stating the destination in it.
 
-**4. If the chosen folder already exists** and contains `GRILLING-ROUND-*.md`, **resume it** to avoid duplicate. Read every round file in order, rebuild what is settled from the user's actual answers, and continue at the next number.
+**4. If the chosen folder already exists** and contains `GRILLING-ROUND-*.md`, **resume it** to avoid duplicate. Read every view file in order, rebuild what is settled from the user's actual answers, and continue with the first unanswered question, or the next round.
 
 If the folder holds only `GRILLING-SUMMARY.md` (the rounds were deleted), that session is settled. Do not resume it: tell the user, and start a new folder only if they want to reopen the topic.
 
+## The copy and the diff
+
+The user may write anywhere in a view file: a comment under a Settled line, a longer answer, a remark between questions. Every such line is an input, wherever it sits.
+
+After each write or edit of a view file, save a **copy** of it to `~/.claude/projects/<project>/grilling-copies/<session-folder-name>/`, where `<project>` is the folder of the current project under `~/.claude/projects/` (the one holding `memory/`). The copy survives reboots and stays out of the repo.
+
+Before each edit of a view file, and when the user says they answered or commented, **diff** the view file against its copy (`git diff --no-index <copy> <view file>`). Every line the user added or changed is an input to classify (see "Classifying an input"). When the copy is missing, reread the whole view file instead.
+
 ## Writing a round
 
-One file per round: `GRILLING-ROUND-vNN.md`, zero-padded, starting at `v01`. **Never rewrite a round file** — the user's answers live in it.
+One view file per round: `GRILLING-ROUND-vNN.md`, zero-padded, starting at `v01`. Your edits to it after the first write fill answer slots only; the user's own text in it stays as they wrote it.
 
 Write it in **the language the user is writing in**, fixed at v01 and held for the whole session. Technical terms stay in English.
 
-Each round file carries, in this order:
+Each view file carries, in this order:
 
 1. `# Grilling round vNN — <subject>`
-2. `## Settled in vNN-1` — what the previous round's answers closed, one line each. This is where the user catches a misread answer, so state the decision as you understood it, not just the option letter.
+2. `## Settled in vNN-1` — what the previous round's answers closed, one short line each. This is where the user catches a misread answer, so state the decision as you understood it, not just the option letter.
 3. `## Reopened` — which earlier questions came back and why. Omit when empty.
 4. The questions.
 
@@ -63,39 +73,51 @@ Each question takes this shape:
 
 A question about a flow, a state or a screen carries a mermaid diagram (flowchart, state diagram) or an ASCII mockup in its body, so the user answers from a picture rather than a paragraph. Keep the prose around it short.
 
-Leave the answer heading empty. The user writes under it; everything from that heading to the next `##` is their answer, so they can use paragraphs, lists and code blocks freely.
+**Every question carries a `➡️ Recommendation:`**, confirmations included. The recommendation names the **simplest option that does the job**. When it recommends more than that, it states what the extra buys and for which real use.
+
+**A recommendation that reverses a settled decision says so** and names it, in this grilling or an earlier one: "This reverses breakdown Q30b". A Settled line that shortened the decision is exactly where such a reversal hides.
 
 **Numbering is continuous across the whole session** — v01 has Q1–Q4, v02 continues at Q5. Letter suffixes (`Q30`, `Q30b`) are reserved for a re-ask pair, so a question and the decision it reopens read as linked.
 
-**One decision per question number. No question contains a second decision.** A related decision takes the next letter suffix — never a "Sub-decision:" paragraph tacked onto another question. A decision without its own answer slot does not get answered.
+**One decision per question number.** A related decision takes the next letter suffix, with its own answer slot. A decision without its own answer slot does not get answered.
 
-**Every question carries a `➡️ Recommendation:`**, confirmations included. No exceptions.
+Then open the view file with `code <path>`, and say in chat in one line: its full path and its question count.
 
-Then output **one line** in chat: the path, the question count, and how to resume. Nothing else — no question titles, no summary.
+## Asking the questions
 
-> Wrote `<path>/GRILLING-ROUND-v02.md` — 4 questions. Answer under each `### Answer to Q<n>` heading, save, then tell me you answered.
+Ask the round's questions in order, **one per turn**:
 
-## When the user says they answered
+```mermaid
+flowchart TB
+    W[Agent writes the round to a view file, opened in VS Code] --> A[One AskUserQuestion: one question, recommended option first]
+    A -->|Human answers| U[Agent writes your answer into the view file]
+    U --> N{Questions left in the round?}
+    N -- yes --> A
+    N -- no --> R[Next round]
+```
 
-Any message that plainly means "I answered" resumes the loop. There is no keyword.
+- **A question with options**: one `AskUserQuestion` call holding that one question. Its text starts with `Q<n> - <title>` and stands on its own (the dialog may hide the view file). 2 to 4 options, the recommended one first with "(Recommended)" at the end of its label. The user can answer "Other" with free text.
+- **A question with no natural options**: ask it in plain chat, `Q<n> - <title>` first, and wait for the reply, where a long answer, `@` mentions and skills are easy to write.
 
-**Re-read every `GRILLING-ROUND-*.md` in the folder**, in order, and rebuild the settled set from the user's answers themselves — not from your own `Settled` recaps, which are exactly what a misread answer is hiding in.
+After each answer, diff the view file (see "The copy and the diff"), write the answer under `### Answer to Q<n>` with `Edit`, refresh the copy, and classify the answer.
 
-Then classify each answer:
+## Classifying an input
 
-- **Blank** — not an answer. Point back: "Q28 in v06 is blank." The user edits that file. **Never restate the question** in a new round.
+Classify each answer and each line the diff found:
+
 - **Itself a question** ("SPI ?", "what if I… ?") — not settled. Answer it under its own new number, and re-ask the original decision under a **second** new number with its own answer slot. Answering without re-asking loses the decision.
 - **Contradicts an earlier answer** — reopens that branch, **narrowed**. The contradiction already says which options died; restate only what is still live, naming what it eliminated and why.
 - **Addresses a different decision than the one asked** — split it. Fold the volunteered content into whichever decision it actually bears on, reopening that one if it was settled; re-ask the unanswered question **verbatim** under a new number.
+- **A comment on a Settled line or a fact** — a correction reopens that decision; an agreement settles it.
 - **Settled** — record it in the next round's `Settled` section.
 
-Recompute the frontier and write the next round file.
+When the round's last question is answered, recompute the frontier from the user's answers themselves (not from your own `Settled` recaps, which are exactly what a misread answer is hiding in) and write the next view file.
 
 ## With-docs sessions
 
-When `grill-with-docs` ran, `domain-modeling` is active and produces ADRs and a glossary. Those are **in addition to** the round files, never a replacement: a round file records a decision *being made*, an ADR records it *once made*.
+When `grill-with-docs` ran, `domain-modeling` is active and produces ADRs and a glossary. Those are **in addition to** the view files, never a replacement: a view file records a decision *being made*, an ADR records it *once made*.
 
-They live in different places. ADRs and `CONTEXT.md` go wherever `domain-modeling` normally puts them — the repo's own doc layout. The session folder holds only rounds (until they are deleted) and the summary, and links out to them. If the repo has no doc layout, say so and offer a fallback rather than inventing one.
+They live in different places. ADRs and `CONTEXT.md` go wherever `domain-modeling` normally puts them — the repo's own doc layout. The session folder holds only view files (until they are deleted) and the summary, and links out to them. If the repo has no doc layout, say so and offer a fallback rather than inventing one.
 
 ## Ending
 
@@ -107,9 +129,11 @@ When the frontier is empty, write `GRILLING-SUMMARY.md` in the session folder **
 
 Flag anything that was never grilled but had to be decided to produce the artefact, so the user can object before it exists.
 
+**Review before the user does.** Dispatch one fresh sub-agent (`Agent` tool) with the session folder path. It reads every view file and the summary, and reports each place where a Settled line or the summary misstates or leaves out an answer, a reversal went unnamed, or a user input is missing from the summary. Fix what it confirms, and mention in chat what changed.
+
 Then write to chat **one** question: does the summary match your understanding? Corrections edit `GRILLING-SUMMARY.md` in place and do not open a new round, unless a correction reopens a real decision.
 
-**Once the user confirms the summary matches, delete every `GRILLING-ROUND-*.md` in the session folder.** If a correction reopens a decision, keep the rounds and continue the loop; delete only when the confirmation is clean. Tell the user in one line that the rounds were deleted.
+**Once the user confirms the summary matches, delete every `GRILLING-ROUND-*.md` in the session folder and the session's folder under `grilling-copies/`.** If a correction reopens a decision, keep the rounds and continue the loop; delete only when the confirmation is clean. Tell the user in one line that the rounds were deleted.
 
 What happens to `GRILLING-SUMMARY.md` depends on where the session lives:
 
