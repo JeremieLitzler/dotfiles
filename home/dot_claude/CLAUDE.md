@@ -35,9 +35,13 @@ Known `rtk` quirks:
 
 # grilling-rounds
 
-Found (`~/.claude/skills/grilling-rounds/SKILL.md`) writes a grilling session's rounds go to files, not chat.
+Found (`~/.claude/skills/grilling-rounds/SKILL.md`) runs a grilling session as view files plus one question at a time.
 
-Any grilling session records its rounds in files, never in chat. Immediately after invoking `mattpocock-skills:grilling` — directly, or via `/grill-me` or `/grill-with-docs` — invoke the Skill tool with `skill: "grilling-rounds"`, before producing any output.
+Any grilling session follows `grilling-rounds`. Immediately after invoking `mattpocock-skills:grilling` — directly, or via `/grill-me` or `/grill-with-docs` — invoke the Skill tool with `skill: "grilling-rounds"`, before producing any output.
+
+## About to-tickets
+
+Run `to-tickets` for one spec at a time, once the previous spec is built.
 
 ## About "reporter" (carrying over)
 
