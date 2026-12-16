@@ -1,12 +1,12 @@
 ---
 name: grilling-rounds
-description: Run a grilling session as rounds kept in GRILLING-ROUND-vXX.md view files the user sees in VS Code, asking each question one at a time with AskUserQuestion. Use whenever a grilling session starts — immediately after invoking `grilling`, `grill-me`, or `grill-with-docs`.
+description: Run a grilling session as rounds kept in GRILLING-ROUND-vXX.md view files the user sees in VS Code, asking up to four questions per AskUserQuestion call. Use whenever a grilling session starts — immediately after invoking `grilling`, `grill-me`, or `grill-with-docs`.
 tools: Bash, Read, Write, Edit, AskUserQuestion, Agent
 ---
 
 # Grilling Rounds
 
-A grilling session asks its questions **one at a time**, and keeps each round in a **view file** the user sees in VS Code. The view file shows the whole round (what is settled, every question, its diagram, the answers so far); the user answers through `AskUserQuestion`, or in plain chat for an open question, and may also write in the view file. One answer per question gives the retro two measures: the time spent on each answer, and whether the user picked the recommended option.
+A grilling session asks its questions **four at a time**, and keeps each round in a **view file** the user keeps open in VS Code while answering. The view file shows the whole round (what is settled, every question, its diagram, the answers so far); the user answers through `AskUserQuestion`, or in plain chat for an open question, and may also write in the view file. A round holds up to four questions, so one round is one dialog.
 
 The view files are the working medium, not the record: once the grilling is settled they are deleted. `GRILLING-SUMMARY.md` stays as the record, except in a repo with ADRs or a glossary, where the lasting decisions move into them and the summary goes in a comment on the issue the grilling is about (see "Ending").
 
@@ -42,7 +42,7 @@ If the folder holds only `GRILLING-SUMMARY.md` (the rounds were deleted), that s
 
 The user may write anywhere in a view file: a comment under a Settled line, a longer answer, a remark between questions. Every such line is an input, wherever it sits.
 
-After each write or edit of a view file, save a **copy** of it to `~/.claude/projects/<project>/grilling-copies/<session-folder-name>/`, where `<project>` is the folder of the current project under `~/.claude/projects/` (the one holding `memory/`). The copy survives reboots and stays out of the repo.
+After each write or edit of a view file, save one **copy** of it to `~/.claude/projects/<project>/grilling-copies/<session-folder-name>/`, where `<project>` is the folder of the current project under `~/.claude/projects/` (the one holding `memory/`). The copy survives reboots and stays out of the repo.
 
 Before each edit of a view file, and when the user says they answered or commented, **diff** the view file against its copy (`git diff --no-index <copy> <view file>`). Every line the user added or changed is an input to classify (see "Classifying an input"). When the copy is missing, reread the whole view file instead.
 
@@ -81,25 +81,25 @@ A question about a flow, a state or a screen carries a mermaid diagram (flowchar
 
 **One decision per question number.** A related decision takes the next letter suffix, with its own answer slot. A decision without its own answer slot does not get answered.
 
-Then open the view file with `code <path>`, and say in chat in one line: its full path and its question count.
+Then open the view file with `code <path>`, and say in chat in one line: its full path and its question count. Run `code <path>` again after every later write to the view file, so it stays in front of the user.
 
 ## Asking the questions
 
-Ask the round's questions in order, **one per turn**:
+Ask the round's questions **four per call**:
 
 ```mermaid
 flowchart TB
-    W[Agent writes the round to a view file, opened in VS Code] --> A[One AskUserQuestion: one question, recommended option first]
-    A -->|Human answers| U[Agent writes your answer into the view file]
+    W[Agent writes the round to a view file, opened in VS Code] --> A[One AskUserQuestion call: up to four questions, recommended option first in each]
+    A -->|Human answers| U[Agent writes all the answers into the view file and reopens it]
     U --> N{Questions left in the round?}
     N -- yes --> A
     N -- no --> R[Next round]
 ```
 
-- **A question with options**: one `AskUserQuestion` call holding that one question. Its text starts with `Q<n> - <title>` and stands on its own (the dialog may hide the view file). 2 to 4 options, the recommended one first with "(Recommended)" at the end of its label. The user can answer "Other" with free text.
-- **A question with no natural options**: ask it in plain chat, `Q<n> - <title>` first, and wait for the reply, where a long answer, `@` mentions and skills are easy to write.
+- **Questions with options**: one `AskUserQuestion` call holding up to four of them. Each question's text starts with `Q<n> - <title>` and stands on its own (the dialog may hide the view file). 2 to 4 options, the recommended one first with "(Recommended)" at the end of its label. The user can answer "Other" with free text.
+- **A question with no natural options**: ask it in plain chat, `Q<n> - <title>` first, and wait for the reply, where a long answer, `@` mentions and skills are easy to write. It is not part of a dialog call.
 
-After each answer, diff the view file (see "The copy and the diff"), write the answer under `### Answer to Q<n>` with `Edit`, refresh the copy, and classify the answer.
+After each call, diff the view file once (see "The copy and the diff"), write every answer under its `### Answer to Q<n>` with `Edit`, refresh the copy, run `code <path>`, and classify the answers.
 
 ## Classifying an input
 
