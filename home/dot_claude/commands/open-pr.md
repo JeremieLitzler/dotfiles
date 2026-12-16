@@ -54,23 +54,13 @@ Wait for explicit approval or corrections, including the issue link keyword, bef
 
 Derive a PR title from the branch commits (use the evaluation summary if a single-commit branch, otherwise synthesize from all subjects).
 
+Write the body with the `mattpocock-skills:pr` skill (Skill tool): its sections are the body. After them, add the issue line (`<Closes|Refs> #N`) and the footer `🤖 Generated with [Claude Code](https://claude.com/claude-code)`, in that order, each on its own line.
+
 Run:
 
 ```bash
-rtk gh pr create \
-  --title "<derived title>" \
-  --body "$(cat <<'EOF'
-## Summary
-
-- <bullet per logical change, drawn from the commit list>
-
-## Files changed
-
-- `<file>` — <what changed>
-
-## Test plan
-
-- [ ] <checks derived from the diff>
+rtk gh pr create --title "<derived title>" --body "$(cat <<'EOF'
+<body from the pr skill>
 
 <Closes|Refs> #N
 
