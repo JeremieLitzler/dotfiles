@@ -1,9 +1,9 @@
 ---
 name: local-rabbitmq
-description: Set up, start, or stop the local RabbitMQ Docker broker on WSL2.
+description: Set up, start, or stop the local RabbitMQ Docker broker on Linux.
 ---
 
-In Ubuntu WSL, run `bash /workspaces/rabbitmq/rabbitmq.sh ACTION` with Docker Engine running. Choose the action the user requested:
+In Ubuntu, run `bash /workspaces/rabbitmq/rabbitmq.sh ACTION` with Docker Engine running. Choose the action the user requested:
 
 - `setup`: Provision the workspace broker and wait for it to become healthy. Setup reuses existing credentials and data and has no seed step.
 - `start`: Start the installed broker and wait for it to become healthy. If setup is missing, report what the script identified.
