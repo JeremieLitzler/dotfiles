@@ -1,0 +1,6 @@
+onboarding = false
+
+[terminal]
+default_shell = 'E:/Applications/Scoop/apps/git/current/bin/bash.exe'
+shell_mode = "login"
+
