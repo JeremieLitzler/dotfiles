@@ -5,6 +5,9 @@
 
 [data]
     osid = {{ $osid | quote }}
+{{- if get . "opencodeWorkPermissions" }}
+    opencodeWorkPermissions = true
+{{- end }}
 
 [data.protonpass]
     vaultId = "vBD6igol40j9TgRpoaiYnl2PngDIyS3HmQSWKrN3Bu2Dm6d7iTDXIVX0ltxOXUlBlWwvtiSUSeZyT_lx4svADQ=="
