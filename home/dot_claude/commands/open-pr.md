@@ -69,4 +69,30 @@ EOF
 )"
 ```
 
-Report the PR URL to the user and stop. Merging is `/close-pr`.
+Report the PR URL to the user and continue with Step 5.
+
+## Step 5 — Sonar quality gate
+
+Wait for the analysis of the latest pushed commit:
+
+```bash
+rtk gh pr checks --watch
+```
+
+Then read the results with the `sonarqube` MCP tools, on two scopes: **new code** (query with the PR key from `list_pull_requests`) and **overall code** (query the main branch, with neither `branch` nor `pullRequest`).
+
+Both scopes must meet every limit:
+
+- Open issues (bugs, vulnerabilities, code smells): 0
+- Security hotspots left to review: 0
+- Duplication: at most 0.5 % (`new_duplicated_lines_density` for new code, `duplicated_lines_density` for overall code)
+- Coverage: more than 90 % (`new_coverage` for new code, `coverage` for overall code)
+- New code only: the project quality gate status is `OK`
+
+These limits apply even when the Sonar quality gate is looser and reports `OK`.
+
+On failure, list the findings, fix them on this branch, commit, push and run Step 5 again. Overall code numbers only move after merge, so for overall findings report which ones the branch fixes and ask the user about any that remain. Never pass the gate with `NOSONAR`, exclusions or issue status changes. If a finding cannot be fixed, stop and ask the user. Security hotspots are reviewed by the user.
+
+If the repo has no Sonar project or there is no analysis result, warn the user that the gate was **not checked** and continue.
+
+Report the gate result and the PR URL, then stop. Merging is `/close-pr`.
